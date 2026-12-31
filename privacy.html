@@ -64,10 +64,10 @@
     </ul>
 
     <h2>3. External Network Connections</h2>
-    <p>The extension only communicates with two external HTTPS origins, strictly on your explicit action:</p>
+    <p>The extension only communicates with two external HTTPS origins:</p>
     <ul>
-      <li><code>https://api.clickup.com</code> — Official ClickUp REST API v2, used solely to read your selected Lists/tasks/custom fields and write back or roll back the changes you explicitly approve.</li>
-      <li><code>https://api.gumroad.com</code> — Gumroad's public license verification endpoint (<code>/v2/licenses/verify</code>), called only when you enter or re-verify a Pro license key.</li>
+      <li><code>https://api.clickup.com</code> — Official ClickUp REST API v2, called only on your explicit action to read your selected Lists/tasks/custom fields and write back or roll back the changes you approve.</li>
+      <li><code>https://api.gumroad.com</code> — Gumroad's public license verification endpoint (<code>/v2/licenses/verify</code>), called only if you enter an optional Pro license key (on activation and automatically every 7 days thereafter) to check key validity, the 3-device activation count, and refund/dispute/chargeback status (with a 7-day offline grace period if unreachable). No developer server is involved.</li>
     </ul>
     <p>We do <strong>not</strong> use Google Analytics, telemetry SDKs, crash-reporting trackers, advertising pixels, or remote code loading.</p>
 
