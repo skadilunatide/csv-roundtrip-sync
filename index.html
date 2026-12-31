@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bulk Update for ClickUp: CSV Round-Trip — Edit in Excel, Write Back by Task ID</title>
+  <meta name="description" content="Export any ClickUp List to Excel-safe CSV, edit in bulk, preview cell diffs, update existing tasks by Task ID (no duplicates), and rollback in 1 click. 100% local Chrome extension." />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --emerald: #059669;
+      --navy: #0f172a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.6;
+    }
+    .nav {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .nav-brand { font-weight: 800; font-size: 16px; color: var(--text); text-decoration: none; }
+    .nav-links { display: flex; gap: 20px; align-items: center; font-size: 14px; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-weight: 600; }
+    .nav-links a:hover { color: var(--primary); }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #0f4c45 100%);
+      color: #fff;
+      padding: 64px 20px 72px;
+      text-align: center;
+    }
+    .hero-inner { max-width: 860px; margin: 0 auto; }
+    .badge {
+      display: inline-block;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      margin: 0 0 16px;
+      font-size: clamp(28px, 4.5vw, 44px);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+    .hero p {
+      font-size: 18px;
+      color: #cbd5e1;
+      max-width: 680px;
+      margin: 0 auto 28px;
+    }
+    .cta-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      display: inline-block;
+      padding: 13px 24px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      text-decoration: none;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-emerald { background: #10b981; color: #052e16; }
+    .btn-outline { background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.28); }
+    .hero-note { margin-top: 14px; font-size: 13px; color: #94a3b8; }
+
+    .section { max-width: 1040px; margin: 0 auto; padding: 56px 20px; }
+    .section-title { text-align: center; font-size: 28px; margin: 0 0 10px; letter-spacing: -0.02em; }
+    .section-sub { text-align: center; color: var(--muted); max-width: 620px; margin: 0 auto 36px; font-size: 16px; }
+
+    .demo-frame {
+      background: #0f172a;
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+      max-width: 920px;
+      margin: -36px auto 0;
+    }
+    .demo-frame img {
+      display: block;
+      width: 100%;
+      border-radius: 8px;
+      background: #1e293b;
+      min-height: 240px;
+    }
+    .demo-caption {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 20px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .card h3 { margin: 0 0 8px; font-size: 17px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .tag-num {
+      display: inline-block;
+      background: #eff6ff;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; max-width: 760px; margin: 0 auto; }
+    .price-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px; }
+    .price-card.featured { border: 2px solid var(--primary); box-shadow: 0 10px 30px rgba(37, 99, 235, 0.12); position: relative; }
+    .promo-ribbon {
+      position: absolute;
+      top: -13px;
+      right: 20px;
+      background: #ea580c;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .price { font-size: 38px; font-weight: 800; margin: 10px 0 4px; letter-spacing: -0.03em; }
+    .price-strike { font-size: 20px; color: #94a3b8; text-decoration: line-through; margin-right: 8px; font-weight: 600; }
+    .price-desc { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+    .check-list { list-style: none; padding: 0; margin: 0 0 24px; }
+    .check-list li { padding: 6px 0; font-size: 14px; color: #334155; }
+    .check-list li::before { content: "✓ "; color: var(--emerald); font-weight: 800; }
+
+    .faq-list { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .faq-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 22px; }
+    .faq-item h4 { margin: 0 0 6px; font-size: 15px; }
+    .faq-item p { margin: 0; color: var(--muted); font-size: 14px; }
+    code { background: #f1f5f9; padding: 2px 5px; border-radius: 4px; font-size: 12px; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      text-align: center;
+      padding: 28px 20px;
+      font-size: 13px;
+      color: #64748b;
+    }
+    footer a { color: var(--primary); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <a class="nav-brand" href="#">Bulk Update for ClickUp: CSV Round-Trip</a>
+    <div class="nav-links">
+      <a href="#use-cases">Use Cases</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">Security &amp; FAQ</a>
+      <a href="./privacy.html">Privacy Policy</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="badge">100% Local Chrome Extension · Zero Cloud Servers</div>
+      <h1>Export ClickUp to Excel. Bulk Edit.<br />Write Back by Task ID — Without Duplicates.</h1>
+      <p>
+        ClickUp's native CSV importer creates duplicate tasks every time you re-upload.
+        Bulk Update for ClickUp lets you round-trip your List through Excel or Google Sheets,
+        preview every changed cell, back up automatically, and roll back in 1 click.
+      </p>
+      <div class="cta-row">
+        <a id="cws-hero-cta" class="btn btn-emerald" href="#demo">See Live Demo</a>
+        <a id="gumroad-hero-cta" class="btn btn-outline" href="https://skadiluna.gumroad.com/l/csv-roundtrip-pro" target="_blank" rel="noreferrer">Get Pro — $29 Launch (One-Time)</a>
+      </div>
+      <div class="hero-note">Free for up to 25 tasks/write · Unlimited exports · Works with Excel &amp; Google Sheets CSV</div>
+    </div>
+  </header>
+
+  <div id="demo" style="padding: 0 20px;">
+    <div class="demo-frame">
+      <img src="./demo.gif" alt="Demo: Exporting a ClickUp List to CSV, editing 50 cells in Excel, previewing diffs, writing back, and rolling back in 1 click" />
+      <div class="demo-caption">Full round-trip in action: Export CSV (UTF-8 BOM) → Edit in Excel → Cell Diff Preview → Auto-Snapshot &amp; Write → 1-Click Rollback</div>
+    </div>
+  </div>
+
+  <section class="section" id="use-cases">
+    <h2 class="section-title">Built for Real Ops &amp; Project Workflows</h2>
+    <p class="section-sub">Stop clicking through 200 tasks one by one — or paying $39–$65 every single month just to update a spreadsheet.</p>
+    <div class="grid-3">
+      <div class="card">
+        <span class="tag-num">Use Case 1</span>
+        <h3>Bulk-Shift Due Dates &amp; Assignees</h3>
+        <p>When a project timeline slips or a team member leaves, export the List, use Excel date formulas or find-and-replace on assignee emails, preview the exact cell diff, and push updates cleanly in seconds.</p>
+      </div>
+      <div class="card">
+        <span class="tag-num">Use Case 2</span>
+        <h3>Quarterly Planning Status &amp; Custom Field Refresh</h3>
+        <p>Updating budgets, regions, client turnover, priorities, and Q3 statuses across 300 tasks? Edit comfortably in Excel or Google Sheets, then sync only the modified cells back to the original tasks.</p>
+      </div>
+      <div class="card">
+        <span class="tag-num">Use Case 3</span>
+        <h3>Post-Migration Cleanup &amp; Correction</h3>
+        <p>Just migrated from Jira, Asana, or legacy spreadsheets and noticed messy dropdowns, tags, or dates? Export, clean everything in bulk with spreadsheet formulas, and update existing Task IDs without creating duplicates.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="pricing" style="padding-top: 12px;">
+    <h2 class="section-title">Simple One-Time Buyout — No Monthly Tax</h2>
+    <p class="section-sub">Cloud two-way sync add-ons charge $39–$65/month. Pay once for a lifetime Pro license.</p>
+    <div class="pricing-grid">
+      <div class="price-card">
+        <h3 style="margin:0;">Free</h3>
+        <div class="price">$0</div>
+        <div class="price-desc">Test on your real lists with zero risk.</div>
+        <ul class="check-list">
+          <li>Unlimited CSV exports (UTF-8 with BOM)</li>
+          <li>Update up to <strong>25 tasks</strong> per write-back</li>
+          <li>Color-coded cell diff preview &amp; validation</li>
+          <li>Automatic pre-write snapshot (latest 1) &amp; 1-click rollback</li>
+          <li>Standard fields + 10 Custom Field types</li>
+        </ul>
+        <span id="cws-free-cta" class="btn" style="width:100%;text-align:center;background:#e2e8f0;color:#475569;cursor:default;">Chrome Web Store — Launching Soon</span>
+      </div>
+
+      <div class="price-card featured">
+        <div class="promo-ribbon">Launch Promo: First 20 Buyers (Save $10)</div>
+        <h3 style="margin:0;">Pro — Lifetime</h3>
+        <div class="price"><span class="price-strike">$39</span>$29</div>
+        <div class="price-desc">One-time payment for the first 20 buyers (regular $39). No recurring subscription.</div>
+        <ul class="check-list">
+          <li>Everything in Free</li>
+          <li><strong>Unlimited tasks</strong> per write-back (300, 1,000+)</li>
+          <li><strong>Full local snapshot history</strong> &amp; JSON downloads</li>
+          <li>Optional creation of new tasks for rows without <code>task_id</code></li>
+          <li>Up to <strong>3 devices</strong> per license key (7-day offline grace)</li>
+        </ul>
+        <a id="gumroad-pro-cta" class="btn btn-emerald" style="width:100%;text-align:center;" href="https://skadiluna.gumroad.com/l/csv-roundtrip-pro" target="_blank" rel="noreferrer">Get Pro ($29 · First 20 Buyers · Code LAUNCH29)</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq" style="padding-top: 12px;">
+    <h2 class="section-title">Security, Safety &amp; FAQ</h2>
+    <p class="section-sub">Your workspace data is sensitive. Here is exactly how we protect it.</p>
+    <div class="faq-list">
+      <div class="faq-item">
+        <h4>Where does my ClickUp API Token go?</h4>
+        <p>Nowhere except ClickUp. Your <code>pk_...</code> Personal API Token is stored strictly inside your own browser's <code>chrome.storage.local</code> and sent directly over HTTPS to <code>https://api.clickup.com</code>. We operate zero servers and never see your token or tasks.</p>
+      </div>
+      <div class="faq-item">
+        <h4>What if I accidentally overwrite the wrong column in Excel?</h4>
+        <p>Two safeguards protect you: (1) Before writing, you inspect a color-coded cell-level diff preview showing exact <em>Before → After</em> values, and blank cells are left untouched by default (you must type <code>[CLEAR]</code> to clear a value). (2) Immediately before writing, the extension saves a full local JSON snapshot of every affected task so you can click <strong>1-Click Rollback</strong> to restore everything back.</p>
+      </div>
+      <div class="faq-item">
+        <h4>Which ClickUp fields are supported in v1?</h4>
+        <p><strong>Standard:</strong> Name, Status, Priority, Due Date, Start Date, Assignees (by email), Tags. <strong>Custom Fields:</strong> Short Text, Long Text, Number, Currency/Money, Dropdown (by option name), Date, Checkbox, URL, Email, and Labels. Unsupported types (Formulas, Locations, Relationships, etc.) are clearly marked <em>Skipped</em> in the preview.</p>
+      </div>
+      <div class="faq-item">
+        <h4>Why does ClickUp Free Forever limit Custom Field updates to 60 uses?</h4>
+        <p>ClickUp's own <strong>Free Forever</strong> plan enforces a <strong>60-use lifetime limit</strong> on writing Custom Fields (each Custom Field write counts as 1 use across the Workspace and does not reset). <strong>This is ClickUp's own platform limitation, not a restriction of our extension.</strong> Standard fields (Name, Status, Priority, Due Date, Start Date, Assignees, Tags) are unlimited even on ClickUp Free, and ClickUp's paid plans (Unlimited, Business, Enterprise) have unlimited Custom Field writes.</p>
+      </div>
+      <div class="faq-item">
+        <h4>How does the Pro license work across devices and offline?</h4>
+        <p>Each Pro license key (verified directly via Gumroad — no developer server) can be activated on up to <strong>3 devices</strong>. Once verified, your Pro status is cached locally and re-verified automatically every <strong>7 days</strong>. If the Gumroad license server cannot be reached during a check, you keep full Pro access during a <strong>7-day offline grace period</strong>.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p><strong>Bulk Update for ClickUp: CSV Round-Trip</strong> · <a href="./privacy.html">Privacy Policy</a></p>
+    <p>Independent third-party Chrome extension. Not affiliated with, endorsed by, or sponsored by ClickUp (Mango Technologies, Inc.).</p>
+  </footer>
+</body>
+</html>
